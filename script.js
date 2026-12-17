@@ -2440,7 +2440,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 /**
- * 首頁打卡區的「今天已上班／已下班打卡」提醒。不顯示時間（打卡時間只有管理員看得到）。
+ * 首頁打卡區的「今天的打卡」框：列出今天這一班每張卡的時間，並提醒還沒打的卡。
+ * 員工只在這裡看得到自己今天的打卡時間；其他日期的時間仍只有管理員和排班人員看得到。
  */
 async function loadTodayPunchStatus() {
     const box = document.getElementById('today-punch-status');
@@ -2468,13 +2469,30 @@ async function loadTodayPunchStatus() {
 
     // 兩頭班：第二組上班後，「下班」要等這一組的下班卡打了才算
     const outDone = res.lastType === '下班';
+    let chips;
+    if (Array.isArray(res.punches) && res.punches.length) {
+        // 照時間順序列出每張卡：上班 08:52 → 下班 18:03（兩頭班會有好幾組）
+        chips = res.punches.map(p => {
+            const isIn = p.type === '上班';
+            const label = (p.yesterday ? t('TODAY_PUNCH_YESTERDAY') : '') +
+                t(isIn ? 'TODAY_PUNCH_IN_AT' : 'TODAY_PUNCH_OUT_AT', { time: p.time });
+            return `
+        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-semibold ${isIn
+            ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300'
+            : 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300'}">
+            ✓ ${escapeHtml(label)}${p.pending ? ` <span class="font-normal text-xs">(${escapeHtml(t('TODAY_PUNCH_PENDING_TAG'))})</span>` : ''}
+        </span>`;
+        }).join('');
+        if (!outDone) chips += chip(false, 'TODAY_PUNCHED_OUT', 'TODAY_NOT_PUNCHED_OUT');
+    } else {
+        // 後端還是舊版（沒回傳 punches）時，退回只顯示已打／未打
+        chips = chip(res.punchedIn, 'TODAY_PUNCHED_IN', 'TODAY_NOT_PUNCHED_IN') +
+            chip(outDone, 'TODAY_PUNCHED_OUT', 'TODAY_NOT_PUNCHED_OUT') +
+            (res.pairs > 1 ? `<span class="text-sm text-gray-500 dark:text-gray-400 self-center">${escapeHtml(t('TODAY_PUNCH_PAIRS', { count: res.pairs }))}</span>` : '');
+    }
     box.innerHTML = `
         <p class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">${escapeHtml(t('TODAY_PUNCH_TITLE'))}</p>
-        <div class="flex flex-wrap gap-2">
-            ${chip(res.punchedIn, 'TODAY_PUNCHED_IN', 'TODAY_NOT_PUNCHED_IN')}
-            ${chip(outDone, 'TODAY_PUNCHED_OUT', 'TODAY_NOT_PUNCHED_OUT')}
-            ${res.pairs > 1 ? `<span class="text-sm text-gray-500 dark:text-gray-400 self-center">${escapeHtml(t('TODAY_PUNCH_PAIRS', { count: res.pairs }))}</span>` : ''}
-        </div>
+        <div class="flex flex-wrap gap-2">${chips}</div>
         ${hint ? `<p class="text-xs text-gray-500 dark:text-gray-400 mt-2">${escapeHtml(hint)}</p>` : ''}`;
     box.classList.remove('hidden');
 }

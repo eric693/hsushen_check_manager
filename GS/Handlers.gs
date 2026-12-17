@@ -529,7 +529,8 @@ function hidePunchTimesInDetails_(result, userId, month) {
 }
 
 /**
- * API：今天打卡到哪裡了（首頁的「已上班／已下班打卡」提醒）。不回傳時間。
+ * API：今天打卡到哪裡了（首頁的「今天的打卡」框）。
+ * 員工看得到自己「今天這一班」每張卡的時間（punches），其他日期的打卡時間仍只有管理員看得到（見 canSeePunchTimes_）。
  * 大夜班跨午夜：今天的第一張是下班卡時，把前一天還沒下班的那張上班卡也算進來。
  */
 function handleGetTodayPunchStatus(params) {
@@ -574,7 +575,13 @@ function handleGetTodayPunchStatus(params) {
       punchedOut: shift.some(p => p.type === '下班'),
       lastType: last ? last.type : '',
       pairs: shift.filter(p => p.type === '上班').length,
-      pending: shift.some(p => p.pending)
+      pending: shift.some(p => p.pending),
+      punches: shift.map(p => ({
+        type: p.type,
+        time: Utilities.formatDate(p.time, tz, 'HH:mm'),
+        yesterday: Utilities.formatDate(p.time, tz, 'yyyy-MM-dd') !== today,
+        pending: p.pending
+      }))
     };
   } catch (error) {
     Logger.log('handleGetTodayPunchStatus 錯誤: ' + error.message);

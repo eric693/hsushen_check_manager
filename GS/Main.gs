@@ -84,7 +84,8 @@ const DEPLOY_CHECKS = [
                          String(handleLinePunchWithToken).indexOf('recentSamePunch_') !== -1 &&
                          typeof handleGetLoginUrl === 'function' && handleGetLoginUrl.length >= 1 &&
                          String(handleLinePunchWithToken).indexOf('checkPunchSequence_') !== -1 &&
-                         typeof handleGetTodayPunchStatus === 'function' && typeof hidePunchTimesInDetails_ === 'function'],
+                         typeof handleGetTodayPunchStatus === 'function' && typeof hidePunchTimesInDetails_ === 'function' &&
+                         String(handleGetTodayPunchStatus).indexOf('punches:') !== -1],
   ['LeaveManagement.gs', () => typeof submitLeaveRequest === 'function'],
   ['LineApi.gs', () => typeof getLineUserInfo_ === 'function'],
   ['LineBotPunch.gs', () => typeof executePunch === 'function' && typeof sweepLinePunchTokens_ === 'function' &&
